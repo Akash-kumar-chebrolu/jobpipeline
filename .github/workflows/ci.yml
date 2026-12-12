@@ -1,0 +1,14 @@
+name: JobPipeline CI
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Verify runner
+        run: echo "JobPipeline CI is working"
