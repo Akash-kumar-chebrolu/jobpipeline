@@ -3,3 +3,7 @@
 .env
 __pycache__/
 *.pyc
+.pytest_cache/
+tempCodeRunnerFile.py
+.vscode/
+imp commands.txt
