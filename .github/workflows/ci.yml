@@ -54,5 +54,6 @@ jobs:
           python --version
           uv --version
           python -m pytest --version
+          
       - name: Run automated tests
         run: python -m pytest -v
