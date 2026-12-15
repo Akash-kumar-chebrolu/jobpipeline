@@ -1,5 +1,5 @@
 # JobPipeline
-
+[![JobPipeline CI](https://github.com/Akash-kumar-chebrolu/jobpipeline/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Akash-kumar-chebrolu/jobpipeline/actions/workflows/ci.yml)
  JobPipeline is a backend-focused platform designed to automate job listing ingestion, search, filtering, and personal job application tracking.
 
  The project focuses on reliable database operations, asynchronous programming, automated testing, and scalable backend architecture.
