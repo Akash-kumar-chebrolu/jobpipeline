@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     db_name: str
     db_user: str
     db_password: SecretStr
+    db_ssl: bool = False
 
     model_config = SettingsConfigDict(
         env_file=".env",
