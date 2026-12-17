@@ -152,3 +152,14 @@ The test suite currently covers:
 The project uses real integration tests and mocked endpoint tests to verify application behaviour under both normal and failure conditions.
 
 Uvicorn does not need to be running when executing the automated tests.
+
+## Live Deployment
+
+JobPipeline is deployed on Render with a Neon PostgreSQL database.
+
+- [Application Health](https://jobpipeline-rrpj.onrender.com/health)
+- [Database Health](https://jobpipeline-rrpj.onrender.com/health/db)
+- [Interactive API Documentation](https://jobpipeline-rrpj.onrender.com/docs)
+
+The application is hosted on a free instance, so the initial
+request may experience a cold-start delay.
