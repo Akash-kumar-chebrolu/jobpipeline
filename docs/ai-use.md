@@ -5,3 +5,5 @@ Codex inspected the existing schema and Git history, reorganized the FastAPI pac
 For Phase 2, Codex reviewed the Alembic draft, corrected column renames and rollback operations, and added source seeds and schema tests. It exercised both migration directions locally.
 
 Codex wrote the two feed adapters, generated synthetic listings and tested HTTP behavior offline. It checked the saved Remotive file locally. Arbeitnow was tested with synthetic data only.
+
+Codex implemented validation, description sanitization, hashing and maintenance. It wrote five separate company-key exercise cases and left the function for the project author.

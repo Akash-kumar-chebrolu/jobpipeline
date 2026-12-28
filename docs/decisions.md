@@ -11,7 +11,7 @@
 - A listing is unique within its source. Raw JSON snapshots also include the payload hash in their unique key, so a changed snapshot can be retained without storing identical repeats.
 - Tags use a PostgreSQL text array with a GIN index. A join table would be useful if tags acquired their own metadata. For now, a listing owns its tags.
 - PostgreSQL stores the weighted search vector on each write. The GIN index can then find matching words without parsing every description on each read. The active-only index orders ties by descending ID.
-- Plan to prune raw snapshots after 30 days to limit Neon storage. Indefinite retention would keep accumulating old versions. Cleanup is pending.
+- Plan to prune raw snapshots after 30 days to limit Neon storage. Indefinite retention would keep accumulating old versions. Cleanup is implemented in the maintenance command. Scheduling is pending.
 - Plan to schedule imports in GitHub Actions. An in-process scheduler could miss runs when Render sleeps or run more than once across workers.
 - Revision ba33ada92e13 targets an empty initial schema. Populated baselines need a separate backfill for company keys, publication times and hashes. Rollback removes source seeds and refuses to discard jobs, companies or import history.
 
@@ -21,3 +21,10 @@
 - Treat only Remotive as a full snapshot. Arbeitnow pages can overlap and omit older jobs. Preserve overlapping rows until the storage phase can count and deduplicate them.
 - Reject invalid response envelopes instead of interpreting them as empty snapshots. Invalid individual items remain available for rejection counting.
 - Keep real downloads local. Synthetic fixtures make retry tests deterministic and avoid publishing listing content.
+
+## Normalization
+
+- Convert publication times to UTC before hashing, so equivalent timestamps produce one digest. Preserve salary text verbatim and keep tag order after removing duplicates.
+- Strip untrusted markup with nh3 and derive searchable text from the result. Ignore script, style and iframe contents. Preserve inline word boundaries and separate paragraphs.
+- Treat conflicting job types as unknown. Use exact case-insensitive matches to avoid inferring a type from ambiguous descriptions.
+- Apply all retention rules in one transaction. Each cutoff uses a strict comparison so rows exactly on the boundary survive.

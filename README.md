@@ -64,9 +64,19 @@ Remove-Item Env:DB_NAME
 .\.venv\Scripts\python -m pytest -q
 ```
 
+## Ingestion exercises and maintenance
+
+The company key exercise is separate from the default test suite. Implement `normalize_company_key` in `jobpipeline/ingest/normalize.py` and run the following five cases. They currently raise `NotImplementedError`.
+
+```powershell
+.\.venv\Scripts\python -m pytest tests/unit/company_key_exercise.py -q
+```
+
+The maintenance command (`python -m jobpipeline.maintenance`) modifies the configured database. It deactivates Arbeitnow jobs unseen for over 14 days, deletes raw snapshots older than 30 days and deletes inactive jobs unseen for over 60 days. The automated test rolls these operations back.
+
 ## Sources and next steps
 
-Remotive and Arbeitnow provide the source formats. The adapters are tested offline. The next step is validating and sanitizing listings before writing them to PostgreSQL. Scheduled imports, search and listing pages are pending.
+Remotive and Arbeitnow provide the source formats. The adapters are tested offline. The normalizer validates listing fields, converts dates to UTC, filters HTML and computes stable content hashes. The company lookup key and ingestion writes are pending. Scheduled imports, search and listing pages are pending.
 
 ## How this was built
 
