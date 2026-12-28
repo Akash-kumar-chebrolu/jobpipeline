@@ -1,0 +1,9 @@
+{% macro meta(j) %}
+<div class="meta"><b>{{j.company}}</b>{% if j.location_raw %} · {{j.location_raw}}{% endif %}{% if j.remote and 'remote' not in (j.location_raw or '')|lower %} · Remote{% endif %}{% if j.employment_type!='unknown' %} · {{j.employment_type|replace('_','-')|capitalize}}{% endif %}{% if j.salary_raw %} · {{j.salary_raw}}{% endif %}</div>
+{% endmacro %}
+{% macro date(j) %}<time datetime="{{j.published_at.isoformat()}}" title="{{j.published_at|exact}}">{{j.published_at|age}}</time>{% endmacro %}
+{% macro tags(values) %}<div class="tags">{% for tag in values %}<a href="/?tag={{tag|urlencode}}">{{tag}}</a>{% endfor %}</div>{% endmacro %}
+{% macro row(j) %}
+<article><div class="line"><h2><a href="/jobs/{{j.id}}">{{j.title}}</a></h2>{{date(j)}}</div>
+{{meta(j)}}<div class="line bottom">{{tags(j.tags[:3])}}<a class="via" href="{{j.url}}" rel="nofollow noopener noreferrer">via {{j.source_name}} ↗</a></div></article>
+{% endmacro %}

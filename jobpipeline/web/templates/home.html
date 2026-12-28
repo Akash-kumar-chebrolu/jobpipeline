@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% from "rows.html" import row %}
+{% block title %}{{f.q or f.tag or 'Latest'}} jobs{% endblock %}
+{% macro filters(prefix) %}
+<div class="filters">
+<label>Source<select name="source"><option value="">All sources</option>{% for s in sources %}<option value="{{s.code}}" {% if s.code==f.source %}selected{% endif %}>{{s.name}}</option>{% endfor %}</select></label>
+<label>Job type<select name="employment_type"><option value="">All types</option>{% for k in options.employment_type %}<option value="{{k}}" {% if k==f.employment_type %}selected{% endif %}>{{k|replace('_','-')|capitalize}}</option>{% endfor %}</select></label>
+<label>Tag<select name="tag"><option value="">All tags</option>{% for k in options.tags %}<option {% if k==f.tag %}selected{% endif %}>{{k}}</option>{% endfor %}{% if f.tag and f.tag not in options.tags %}<option selected>{{f.tag}}</option>{% endif %}</select></label>
+<label>Posted<select name="days"><option value="0">Any time</option>{% for d in (1,3,7,30) %}<option value="{{d}}" {% if days==d %}selected{% endif %}>Last {{d}} day{{'s' if d>1}}</option>{% endfor %}</select></label>
+<label class="check"><input type="checkbox" name="remote" value="true" {% if f.remote %}checked{% endif %}>Remote only</label>
+</div>{% endmacro %}
+{% block body %}
+<h1>Find jobs</h1>
+<form action="/" method="get">
+<div class="search"><label class="sr" for="q">Search job titles and descriptions</label><input type="search" name="q" id="q" maxlength="250" placeholder="python, django, data engineer…" value="{{f.q}}"><button>Search</button></div>
+<details {% if f.source or f.tag or f.remote or f.employment_type or days %}open{% endif %}><summary>Filters</summary>{{filters('')}}</details>
+</form>
+<section class="results"><div class="line"><h2>{{total}} job{{'s' if total!=1}}</h2><small>{% if last %}Updated {{last|age}} · {% endif %}Next refresh around {{refresh}}</small></div>
+{% if stale %}<p>Listings may be out of date. The last refresh was {{last|age}}.</p>{% endif %}
+{% if f.q or f.tag or f.source or f.remote or f.employment_type or days %}<a href="/">Clear filters</a>{% endif %}</section>
+{% for j in jobs %}{{row(j)}}{% else %}<p>Nothing matches{% if f.q %} “{{f.q}}”{% endif %}{% if days %} in the last {{days}} day{{'s' if days>1}}{% endif %}. Try a longer range or <a href="/">clear the filters</a>.</p>{% endfor %}
+<div class="line pager">{% if f.cursor %}<a href="{{newest}}">Newest</a>{% endif %}{% if older %}<a href="{{older}}">Older jobs →</a>{% endif %}</div>
+{% endblock %}

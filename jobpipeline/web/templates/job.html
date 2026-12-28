@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% from "rows.html" import meta,date,tags,row %}
+{% block title %}{{job.title}} at {{job.company}}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block body %}<div class="prose"><a href="/">← All jobs</a>
+{% if not job.is_active %}<p>No longer in the source feed</p>{% endif %}
+<h1>{{job.title}}</h1>{{meta(job)}}<p>{{date(job)}} · via {{job.source_name}}</p>{{tags(job.tags)}}
+<p><a class="button" href="{{job.url}}" rel="nofollow noopener noreferrer">Read the full listing on {{job.source_name}} →</a></p>
+{% if job.source=='remotive' %}<small>Remotive shares listings through its API a day after posting.</small>{% endif %}
+{% if request.state.owner %}<form method="post" action="/tracker/save"><input type="hidden" name="csrf" value="{{request.session.csrf}}"><input type="hidden" name="job_id" value="{{job.id}}"><button>Save to my tracker</button></form>{% endif %}
+<section class="description">{{description|safe}}</section>
+{% if related %}<h2>Other jobs at {{job.company}}</h2>{% for j in related %}{{row(j)}}{% endfor %}{% endif %}</div>{% endblock %}
