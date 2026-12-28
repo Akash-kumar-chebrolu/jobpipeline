@@ -5,3 +5,12 @@
 - The migration owner creates objects. A separate app role can change rows, with no access to Alembic bookkeeping. Run the grant script as the same owner so default privileges apply to future tables.
 - Tests use NullPool because TestClient can create separate event loops. Closing each connection prevents a later loop from borrowing a connection bound to the previous one. Production retains pooling.
 - Keep the root main.py import until Render has successfully switched to jobpipeline.main:app.
+## Search and ingestion schema
+
+- New tables use bigint identity keys like the original tables. UUIDs would add a second key convention without a distributed ID requirement.
+- A listing is unique within its source. Raw JSON snapshots also include the payload hash in their unique key, so a changed snapshot can be retained without storing identical repeats.
+- Tags use a PostgreSQL text array with a GIN index. A join table would be useful if tags acquired their own metadata. For now, a listing owns its tags.
+- PostgreSQL stores the weighted search vector on each write. The GIN index can then find matching words without parsing every description on each read. The active-only index orders ties by descending ID.
+- Plan to prune raw snapshots after 30 days to limit Neon storage. Indefinite retention would keep accumulating old versions. Cleanup is pending.
+- Plan to schedule imports in GitHub Actions. An in-process scheduler could miss runs when Render sleeps or run more than once across workers.
+- Revision ba33ada92e13 targets an empty initial schema. Populated baselines need a separate backfill for company keys, publication times and hashes. Rollback removes source seeds and refuses to discard jobs, companies or import history.

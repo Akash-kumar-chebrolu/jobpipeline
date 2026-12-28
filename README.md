@@ -2,7 +2,7 @@
 
 [![JobPipeline CI](https://github.com/Akash-kumar-chebrolu/jobpipeline/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Akash-kumar-chebrolu/jobpipeline/actions/workflows/ci.yml)
 
-JobPipeline is a Python job board in development. The current build exposes health checks and includes a PostgreSQL schema for companies, job sources and listings.
+JobPipeline is a Python job board in development. The current build exposes health checks and includes a PostgreSQL schema for companies, job sources, listings and import history.
 
 [Live API docs](https://jobpipeline-rrpj.onrender.com/docs) | [Health](https://jobpipeline-rrpj.onrender.com/health) | [Database health](https://jobpipeline-rrpj.onrender.com/health/db)
 
@@ -14,10 +14,16 @@ The first load can take up to a minute on the free tier.
 GET /           -> redirect to /docs
 GET /health     -> FastAPI process check
 GET /health/db  -> SQLAlchemy async engine -> PostgreSQL SELECT 1
-Alembic         -> companies, job_sources, jobs
+Alembic         -> companies, job_sources, jobs, ingest_runs, raw_payloads
 ```
 
 The database probe checks connectivity. It does not check schema permissions or whether listings exist.
+
+## Database schema
+
+The migration seeds Remotive and Arbeitnow. A source ID and external job ID identify each listing. PostgreSQL indexes the title and description for full-text search, tags for filtering, and active listings by publication time and ID. Import runs track outcomes, while raw snapshots are unique per source, listing and payload hash.
+
+Revision `ba33ada92e13` expects empty baseline tables. If they already contain data, prepare a backfill before upgrading. The rollback removes seeded sources and is intended for an unused database.
 
 ## Local setup
 
@@ -49,7 +55,7 @@ Remove-Item Env:DB_NAME
 
 ## Sources and next steps
 
-[Remotive](https://remotive.com/) and [Arbeitnow](https://www.arbeitnow.com/) are the planned sources. Ingestion, search and job pages are pending. Next comes schema support for tracking imports and updating listings without duplicates.
+[Remotive](https://remotive.com/) and [Arbeitnow](https://www.arbeitnow.com/) are the planned sources. Ingestion, search and job pages are pending. Next comes fetching and validating sample feeds offline.
 
 ## How this was built
 
