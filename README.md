@@ -2,16 +2,16 @@
 
 [![JobPipeline CI](https://github.com/Akash-kumar-chebrolu/jobpipeline/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Akash-kumar-chebrolu/jobpipeline/actions/workflows/ci.yml)
 
-JobPipeline is a Python job board in development. It validates feed data and stores searchable listings and import history in PostgreSQL.
+JobPipeline is a searchable job board built with FastAPI and PostgreSQL. It imports listings from Remotive and Arbeitnow, tracks changes and links each result to its original post.
 
-[Live API docs](https://jobpipeline-rrpj.onrender.com/docs) | [Health](https://jobpipeline-rrpj.onrender.com/health) | [Database health](https://jobpipeline-rrpj.onrender.com/health/db)
+[Browse jobs](https://jobpipeline-rrpj.onrender.com/) | [API docs](https://jobpipeline-rrpj.onrender.com/docs) | [Health](https://jobpipeline-rrpj.onrender.com/health) | [Database health](https://jobpipeline-rrpj.onrender.com/health/db)
 
 The first load can take up to a minute on the free tier.
 
 ## How it works
 
 ```text
-GET /           -> redirect to /docs
+GET / and /api/v1/jobs -> shared search -> PostgreSQL
 GET /health     -> FastAPI process check
 GET /health/db  -> SQLAlchemy async engine -> PostgreSQL SELECT 1
 Feed or JSON file -> adapter -> validation and sanitization -> PostgreSQL
@@ -38,28 +38,25 @@ Only timeouts, connection failures and 5xx responses trigger retries. A missing 
 
 ## Local setup
 
-Use Python 3.15, uv and PostgreSQL 18. Provision two local databases named jobpipeline_dev and jobpipeline_test owned by jobpipeline_migrator, plus a restricted jobpipeline_app login. Run the following from the repository root in PowerShell.
+Use Python 3.15, uv and PostgreSQL 18. Start with the [database setup](docs/deployment.md#local-setup) to create local roles and databases. Run these commands from the repository root.
 
 ```powershell
 uv venv --python 3.15
 uv pip install -r requirements-dev.txt
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
-.\.venv\Scripts\python -m alembic upgrade head
-psql -h 127.0.0.1 -U jobpipeline_migrator -d jobpipeline_dev -v app_role=jobpipeline_app -f scripts/grant_app_role.sql
+```
+
+Set the local app password in .env. Run the [migration and grants](docs/deployment.md#local-setup) in a separate terminal, then start the server and open [the job list](http://127.0.0.1:8000/).
+
+```powershell
 .\.venv\Scripts\python -m uvicorn jobpipeline.main:app --reload
 ```
 
-After copying the template, set the local app password in .env. For Alembic only, supply DB_MIGRATION_USER and DB_MIGRATION_PASSWORD through the process environment. Keep owner credentials out of the running web service. Open [local docs](http://127.0.0.1:8000/docs).
-
 ## Tests
 
-Prepare the test database once using the migration owner credentials as above. The test guard only permits localhost or 127.0.0.1 and selects jobpipeline_test before importing the application.
+Tests select jobpipeline_test before importing the app, require a loopback host and use mocked feed responses. The integration suite covers repeated imports, changed salaries, expired listings, HTML escaping, pagination and private tracker transitions.
 
 ```powershell
-$env:DB_NAME = "jobpipeline_test"
-.\.venv\Scripts\python -m alembic upgrade head
-psql -h 127.0.0.1 -U jobpipeline_migrator -d jobpipeline_test -v app_role=jobpipeline_app -f scripts/grant_app_role.sql
-Remove-Item Env:DB_NAME
 .\.venv\Scripts\ruff check .
 .\.venv\Scripts\python -m pytest -q
 ```
@@ -82,10 +79,22 @@ Only a complete, nonempty Remotive snapshot without rejected rows can deactivate
 
 The maintenance command (`python -m jobpipeline.maintenance`) modifies the configured database. It deactivates Arbeitnow jobs unseen for over 14 days, deletes raw snapshots older than 30 days and deletes inactive jobs unseen for over 60 days. The automated test rolls these operations back.
 
-## Sources and next steps
+## Search and API
 
-Remotive and Arbeitnow provide the source formats. The adapters are tested offline. The normalizer validates listing fields, converts dates to UTC, filters HTML and computes stable content hashes. Scheduled imports, search and listing pages are pending.
+Use the [job board](https://jobpipeline-rrpj.onrender.com/) without JavaScript. Search titles and descriptions, filter by source, tag, job type, posting date or remote work, and share the resulting URL.
+
+- [Search example](https://jobpipeline-rrpj.onrender.com/api/v1/jobs?q=python&limit=5). Pass next_cursor as cursor with the same filters for the next page.
+- [Filter counts](https://jobpipeline-rrpj.onrender.com/api/v1/jobs/facets), [sources and terms](https://jobpipeline-rrpj.onrender.com/api/v1/sources) and [import history](https://jobpipeline-rrpj.onrender.com/api/v1/stats/ingestion).
+- The single-owner application tracker is optional. It requires HTTPS and separate credentials. See [deployment](docs/deployment.md).
+
+## Sources and limitations
+
+[Remotive](https://github.com/remotive-com/remote-jobs-api) delays its feed by a day. [Arbeitnow](https://www.arbeitnow.com/blog/job-board-api) mainly covers European roles. The importer reads only two Arbeitnow pages, so a missing item alone cannot establish that a job has closed. Salary text is displayed as supplied.
+
+GitHub Actions schedules imports at 07:45 and 19:45 IST and runs retention weekly. Runs may be delayed. [Scheduled workflows can be disabled after 60 days without activity](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows) in a public repository.
+
+Next I would compare search quality across German and English listings and measure how often the same post appears on both feeds. See the [local query measurements](docs/performance.md) and [design decisions](docs/decisions.md).
 
 ## How this was built
 
-The project started with FastAPI health endpoints and a hand-defined SQLAlchemy model. Codex assisted with the package restructure and database setup. See [engineering decisions](docs/decisions.md) and [AI use](docs/ai-use.md).
+I started with FastAPI health checks and an initial PostgreSQL schema while learning backend development. I used Codex to extend the schema, implement the importer and website, run tests and deploy the service. The [AI use notes](docs/ai-use.md) describe the work by phase.

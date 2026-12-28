@@ -41,3 +41,12 @@
 - Match company names by collapsed whitespace and Unicode case folding. Retain the first display spelling for each key.
 - PostgreSQL checks the source and external ID together. A conflict updates only when the normalized content hash differs. Creation and first-seen timestamps remain intact.
 - RETURNING reports changed rows. The PostgreSQL-specific xmax check distinguishes inserts from conflict updates in this statement. Tests exercise both paths on PostgreSQL 18. Unchanged IDs are refreshed separately.
+
+## Website and API
+
+- Server-rendered HTML keeps the filters, pagination and listing pages usable without scripts. The public API and website share the same query builder.
+- Order by publication time and ID together. A second sort key handles ties and allows the next query to resume at a precise boundary.
+- The public API omits raw HTML, private applications and database errors. Request IDs appear in response headers and structured application logs.
+- Argon2id verifies the single owner password. Itsdangerous signs the Starlette session cookie and python-multipart handles forms. A random CSRF token protects each POST.
+- Lock the application row before checking transitions. Save the new state and history event in one transaction. A nullable listing reference retains application history after job removal.
+- Use a temporary PostgreSQL table for benchmark data to avoid affecting test fixtures or production listings.
