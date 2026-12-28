@@ -1,0 +1,51 @@
+{
+  "jobs": [
+    {
+      "id": 101,
+      "company_name": "Cedar Labs ",
+      "title": "Backend engineer",
+      "publication_date": "2025-03-01T09:00:00",
+      "url": "https://example.org/remote/101",
+      "tags": [
+        "Python",
+        "C++"
+      ],
+      "job_type": "full_time",
+      "category": "Engineering",
+      "salary": "USD 70,000",
+      "description": "<p>Build APIs</p>",
+      "candidate_required_location": "Worldwide"
+    },
+    {
+      "id": 102,
+      "company_name": "Cedar Labs",
+      "title": "Data analyst",
+      "publication_date": "2025-03-01T09:00:00",
+      "url": "https://example.org/remote/102",
+      "salary": "",
+      "candidate_required_location": "",
+      "job_type": ""
+    },
+    {
+      "id": 103,
+      "company_name": "Harbor",
+      "title": "Designer",
+      "publication_date": "2025-03-01T09:00:00",
+      "url": "https://example.org/remote/103"
+    },
+    {
+      "id": 104,
+      "company_name": "Vale",
+      "title": "Writer",
+      "publication_date": "2025-03-01T09:00:00",
+      "url": "https://example.org/remote/104"
+    },
+    {
+      "id": 105,
+      "company_name": "Vale",
+      "title": "",
+      "publication_date": "2025-03-01T09:00:00",
+      "url": "https://example.org/remote/105"
+    }
+  ]
+}

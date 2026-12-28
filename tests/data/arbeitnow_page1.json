@@ -1,0 +1,36 @@
+{
+  "data": [
+    {
+      "slug": "backend-berlin",
+      "company_name": "Birch",
+      "title": "Backend developer",
+      "url": "https://example.org/jobs/backend-berlin",
+      "created_at": 1740819600,
+      "remote": true,
+      "job_types": [
+        "Vollzeit"
+      ],
+      "location": "Berlin",
+      "tags": [
+        "SQL"
+      ],
+      "description": "<p>Work on databases</p>"
+    },
+    {
+      "slug": "product-design",
+      "company_name": "Elm",
+      "title": "Product designer",
+      "url": "https://example.org/jobs/product-design",
+      "created_at": 1740819600,
+      "remote": false,
+      "location": ""
+    },
+    {
+      "slug": "support",
+      "company_name": "Elm",
+      "title": "Customer support",
+      "url": "https://example.org/jobs/support",
+      "created_at": 1740819600
+    }
+  ]
+}

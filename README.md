@@ -25,6 +25,17 @@ The migration seeds Remotive and Arbeitnow. A source ID and external job ID iden
 
 Revision `ba33ada92e13` expects empty baseline tables. If they already contain data, prepare a backfill before upgrading. The rollback removes seeded sources and is intended for an unused database.
 
+## Feed adapters
+
+The adapters convert source-specific fields into immutable raw job records. The records still contain untrusted HTML and source timestamps. They are not ready to render or store.
+
+| Source | Coverage | Retry delays |
+| --- | --- | --- |
+| [Remotive](https://remotive.com/) | Full feed | 30 seconds, once |
+| [Arbeitnow](https://www.arbeitnow.com/) | Pages 1 and 2, one second apart | 1, 2 and 4 seconds with up to 30% jitter |
+
+Only timeouts, connection failures and 5xx responses trigger retries. A missing list or failed second page fails the fetch. Offline tests use synthetic JSON under `tests/data/` and HTTPX MockTransport. Run them with `.\.venv\Scripts\python -m pytest tests/unit -q`. Keep real downloads under the ignored `practice/` directory.
+
 ## Local setup
 
 Use Python 3.15, uv and PostgreSQL 18. Provision two local databases named jobpipeline_dev and jobpipeline_test owned by jobpipeline_migrator, plus a restricted jobpipeline_app login. Run the following from the repository root in PowerShell.
@@ -55,7 +66,7 @@ Remove-Item Env:DB_NAME
 
 ## Sources and next steps
 
-[Remotive](https://remotive.com/) and [Arbeitnow](https://www.arbeitnow.com/) are the planned sources. Ingestion, search and job pages are pending. Next comes fetching and validating sample feeds offline.
+Remotive and Arbeitnow provide the source formats. The adapters are tested offline. The next step is validating and sanitizing listings before writing them to PostgreSQL. Scheduled imports, search and listing pages are pending.
 
 ## How this was built
 

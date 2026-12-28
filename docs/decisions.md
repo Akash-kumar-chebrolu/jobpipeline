@@ -14,3 +14,10 @@
 - Plan to prune raw snapshots after 30 days to limit Neon storage. Indefinite retention would keep accumulating old versions. Cleanup is pending.
 - Plan to schedule imports in GitHub Actions. An in-process scheduler could miss runs when Render sleeps or run more than once across workers.
 - Revision ba33ada92e13 targets an empty initial schema. Populated baselines need a separate backfill for company keys, publication times and hashes. Rollback removes source seeds and refuses to discard jobs, companies or import history.
+
+## Feed adapters
+
+- Both sources return a common immutable RawJob. Keep dates and descriptions in source form until validation, so conversion rules can be tested independently.
+- Treat only Remotive as a full snapshot. Arbeitnow pages can overlap and omit older jobs. Preserve overlapping rows until the storage phase can count and deduplicate them.
+- Reject invalid response envelopes instead of interpreting them as empty snapshots. Invalid individual items remain available for rejection counting.
+- Keep real downloads local. Synthetic fixtures make retry tests deterministic and avoid publishing listing content.

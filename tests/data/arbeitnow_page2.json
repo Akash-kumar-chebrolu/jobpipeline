@@ -1,0 +1,28 @@
+{
+  "data": [
+    {
+      "slug": "support",
+      "company_name": "Elm",
+      "title": "Customer support",
+      "url": "https://example.org/jobs/support",
+      "created_at": 1740819600
+    },
+    {
+      "slug": "intern",
+      "company_name": "Birch",
+      "title": "Engineering intern",
+      "url": "https://example.org/jobs/intern",
+      "created_at": 1740819600,
+      "job_types": [
+        "Praktikum"
+      ]
+    },
+    {
+      "slug": "qa",
+      "company_name": "River",
+      "title": "QA engineer",
+      "url": "https://example.org/jobs/qa",
+      "created_at": 1740819600
+    }
+  ]
+}
