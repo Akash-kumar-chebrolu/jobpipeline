@@ -3,11 +3,11 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import func, literal_column, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from jobpipeline.models import Company as C
-from jobpipeline.models import IngestRun as R
-from jobpipeline.models import Job as J
-from jobpipeline.models import JobSource as S
-from jobpipeline.schemas import Filters
+from models import Company as C
+from models import IngestRun as R
+from models import Job as J
+from models import JobSource as S
+from schemas import Filters
 
 BASE = (
     select(

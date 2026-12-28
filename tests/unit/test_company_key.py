@@ -1,6 +1,6 @@
 import pytest
 
-from jobpipeline.ingest.normalize import normalize_company_key
+from ingest.normalize import normalize_company_key
 
 
 @pytest.mark.parametrize(

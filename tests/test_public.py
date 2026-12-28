@@ -5,9 +5,9 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import delete, select
 
-from jobpipeline.db import Session, get_session
-from jobpipeline.main import app
-from jobpipeline.models import Company, Job, JobSource
+from db import Session, get_session
+from main import app
+from models import Company, Job, JobSource
 
 
 @pytest.fixture
@@ -120,8 +120,8 @@ async def test_private_tracker(board, monkeypatch):
     from pydantic import SecretStr
     from sqlalchemy.ext.asyncio import async_sessionmaker
 
-    from jobpipeline.config import settings
-    from jobpipeline.models import Application, ApplicationEvent
+    from config import settings
+    from models import Application, ApplicationEvent
 
     c, db = board
     password = secrets.token_urlsafe()

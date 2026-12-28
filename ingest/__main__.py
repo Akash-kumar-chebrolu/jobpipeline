@@ -4,9 +4,9 @@ import sys
 from pathlib import Path
 from time import monotonic
 
-from jobpipeline.config import settings
-from jobpipeline.db import engine
-from jobpipeline.repositories.runs import ingestion_lock
+from config import settings
+from db import engine
+from repositories.runs import ingestion_lock
 
 from .arbeitnow import Arbeitnow
 from .http import make_client

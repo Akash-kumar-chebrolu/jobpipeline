@@ -4,8 +4,8 @@ import asyncio
 
 from sqlalchemy import text
 
-from jobpipeline.config import settings
-from jobpipeline.db import engine
+from config import settings
+from db import engine
 
 
 async def main():

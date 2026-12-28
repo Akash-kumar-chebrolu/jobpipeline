@@ -58,7 +58,7 @@ exit
 
 ## Render and Actions
 
-1. In Render, open the web service, then Settings → Build & Deploy. Use `pip install -r requirements.txt` and `uvicorn jobpipeline.main:app --host 0.0.0.0 --port $PORT`. The existing service uses the equivalent root main module. Retain that file until the new entry point deploys successfully. Use /health for the health check.
+1. In Render, open the web service, then Settings → Build & Deploy. Use `pip install -r requirements.txt` and `uvicorn main:app --host 0.0.0.0 --port $PORT`. Use /health for the health check.
 2. In Environment, set DB_HOST, DB_NAME, DB_PORT (5432), DB_USER and DB_PASSWORD for the restricted login. Set DB_SSL=true and ENVIRONMENT=prod. Save and deploy. See [Render's FastAPI guide](https://render.com/docs/deploy-fastapi).
 3. In GitHub Settings → Secrets and variables → Actions, set DB_HOST (direct), DB_NAME, DB_USER and DB_PASSWORD for the restricted login. The workflow supplies the port and TLS setting. Open Actions → Import jobs → Run workflow on main.
 4. Check /health, /health/db, /docs, /api/v1/jobs?limit=1 and /api/v1/stats/ingestion. Check source links from a listing. A repeat attempt inside six hours should be skipped.

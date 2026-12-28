@@ -6,11 +6,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse
 from fastapi.templating import Jinja2Templates
 
-from jobpipeline.config import settings
-from jobpipeline.db import get_session
-from jobpipeline.repositories import catalog
-from jobpipeline.schemas import Filters
-from jobpipeline.services.search import search
+from config import settings
+from db import get_session
+from repositories import catalog
+from schemas import Filters
+from services.search import search
 
 router = APIRouter(include_in_schema=False)
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
@@ -103,7 +103,7 @@ async def detail(request: Request, id: int, db=Depends(get_session)):
     related, _, _ = await search(
         db, Filters(company=job.company_id, limit=5), exclude=id
     )
-    from jobpipeline.ingest.normalize import sanitize_html
+    from ingest.normalize import sanitize_html
 
     return render(
         request,

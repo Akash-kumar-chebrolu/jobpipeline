@@ -1,8 +1,8 @@
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
-from jobpipeline.models import Application, ApplicationEvent
-from jobpipeline.repositories.catalog import listing
+from models import Application, ApplicationEvent
+from repositories.catalog import listing
 
 
 async def save(db, job_id: int):

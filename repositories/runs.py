@@ -3,8 +3,8 @@ from contextlib import asynccontextmanager
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 
-from jobpipeline.db import engine
-from jobpipeline.models import JobSource, RawPayload
+from db import engine
+from models import JobSource, RawPayload
 
 LOCK_ID = 71425382
 

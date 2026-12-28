@@ -6,10 +6,10 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from starlette.concurrency import run_in_threadpool
 
-from jobpipeline.config import settings
-from jobpipeline.db import get_session
-from jobpipeline.repositories import tracker
-from jobpipeline.web.routes import render
+from config import settings
+from db import get_session
+from repositories import tracker
+from web.routes import render
 
 TRANSITIONS = {
     "wishlist": ("applied", "withdrawn"),

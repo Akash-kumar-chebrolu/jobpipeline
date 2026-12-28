@@ -4,7 +4,7 @@
 - Use jobpipeline_dev for development and jobpipeline_test for tests. The older jobpipeline database is empty and remains untouched.
 - The migration owner creates objects. A separate app role can change rows, with no access to Alembic bookkeeping. Run the grant script as the same owner so default privileges apply to future tables.
 - Tests use NullPool because TestClient can create separate event loops. Closing each connection prevents a later loop from borrowing a connection bound to the previous one. Production retains pooling.
-- Keep the root main.py import until Render has successfully switched to jobpipeline.main:app.
+- Keep the FastAPI entry point at the repository root. Render and local development both use main:app.
 ## Search and ingestion schema
 
 - New tables use bigint identity keys like the original tables. UUIDs would add a second key convention without a distributed ID requirement.

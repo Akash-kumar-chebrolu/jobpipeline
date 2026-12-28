@@ -4,8 +4,8 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from jobpipeline.db import Session, engine
-from jobpipeline.models import Job, JobSource, RawPayload
+from db import Session, engine
+from models import Job, JobSource, RawPayload
 
 
 async def maintain(session: AsyncSession, now: datetime) -> dict[str, int]:

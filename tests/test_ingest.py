@@ -6,14 +6,14 @@ import pytest
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from jobpipeline.config import settings
-from jobpipeline.db import engine
-from jobpipeline.ingest.__main__ import parse_args
-from jobpipeline.ingest.arbeitnow import Arbeitnow
-from jobpipeline.ingest.remotive import Remotive
-from jobpipeline.ingest.runner import prepare, run_source
-from jobpipeline.models import IngestRun, Job, RawPayload
-from jobpipeline.repositories import companies, runs
+from config import settings
+from db import engine
+from ingest.__main__ import parse_args
+from ingest.arbeitnow import Arbeitnow
+from ingest.remotive import Remotive
+from ingest.runner import prepare, run_source
+from models import IngestRun, Job, RawPayload
+from repositories import companies, runs
 
 DATA = Path(__file__).parent / "data"
 
@@ -139,7 +139,7 @@ async def test_storage_failure_rolls_back_payloads(sessions, monkeypatch):
     def fail(name):
         raise RuntimeError("private details")
 
-    monkeypatch.setattr("jobpipeline.ingest.runner.normalize_company_key", fail)
+    monkeypatch.setattr("ingest.runner.normalize_company_key", fail)
     async with httpx.AsyncClient(
         transport=httpx.MockTransport(lambda _: pytest.fail("network"))
     ) as client:
@@ -162,7 +162,7 @@ async def test_snapshot_refresh(sessions):
     from datetime import UTC, datetime
     from uuid import uuid4
 
-    from jobpipeline.repositories import jobs
+    from repositories import jobs
 
     async with sessions.begin() as session:
         source = await runs.get_source(session, "remotive")

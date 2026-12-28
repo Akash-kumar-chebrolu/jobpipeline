@@ -4,9 +4,9 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import select
 
-from jobpipeline.db import Session
-from jobpipeline.maintenance import maintain
-from jobpipeline.models import Company, IngestRun, Job, JobSource, RawPayload
+from db import Session
+from maintenance import maintain
+from models import Company, IngestRun, Job, JobSource, RawPayload
 
 
 @pytest.mark.anyio
