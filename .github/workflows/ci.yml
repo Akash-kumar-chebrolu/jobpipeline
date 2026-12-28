@@ -19,7 +19,7 @@ jobs:
         env:
           POSTGRES_USER: jobpipeline_app
           POSTGRES_PASSWORD: ci_test_password
-          POSTGRES_DB: jobpipeline
+          POSTGRES_DB: jobpipeline_test
 
         ports:
           - 5432:5432
@@ -32,7 +32,7 @@ jobs:
     env:
      DB_HOST: 127.0.0.1
      DB_PORT: "5432"
-     DB_NAME: jobpipeline
+     DB_NAME: jobpipeline_test
      DB_USER: jobpipeline_app
      DB_PASSWORD: ci_test_password
     
@@ -51,7 +51,7 @@ jobs:
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Install dependencies
-        run: uv pip install --system -r requirements.txt
+        run: uv pip install --system -r requirements-dev.txt
 
       - name: Verify environment
         run: |
@@ -60,4 +60,7 @@ jobs:
           python -m pytest --version
 
       - name: Run automated tests
-        run: python -m pytest -v
+        run: |
+          ruff check .
+          alembic upgrade head
+          python -m pytest -q

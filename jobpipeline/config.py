@@ -10,6 +10,11 @@ class Settings(BaseSettings):
     db_password: SecretStr
     db_ssl: bool = False
 
+    environment: str = "development"
+    ingest_schedule_utc: str = "02:15,14:15"
+    db_migration_user: str | None = None
+    db_migration_password: SecretStr | None = None
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
