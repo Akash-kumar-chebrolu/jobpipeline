@@ -1,5 +1,6 @@
 import json
 import logging
+import secrets
 from contextlib import asynccontextmanager
 from http import HTTPStatus
 from pathlib import Path
@@ -8,15 +9,19 @@ from uuid import UUID, uuid4
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.middleware.sessions import SessionMiddleware
 
 from jobpipeline.api.routes import router as api
+from jobpipeline.config import settings
 from jobpipeline.db import database_ready, engine
 from jobpipeline.web.routes import render
 from jobpipeline.web.routes import router as web
+from jobpipeline.web.tracker import enabled
+from jobpipeline.web.tracker import router as tracker
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -37,6 +42,7 @@ app.mount(
 )
 app.include_router(web)
 app.include_router(api)
+app.include_router(tracker)
 
 
 def problem(request, status, detail):
@@ -80,9 +86,18 @@ async def headers(request: Request, call_next):
     except ValueError:
         rid = str(uuid4())
     request.state.request_id = rid
-    request.state.owner = False
+    request.state.owner = enabled() and request.session.get("owner") is True
     try:
-        response = await call_next(request)
+        if (
+            request.url.path.startswith("/tracker")
+            and request.url.path != "/tracker/login"
+            and not request.state.owner
+        ):
+            response = RedirectResponse("/tracker/login", 303)
+        else:
+            response = await call_next(request)
+        if request.state.owner or request.url.path.startswith("/tracker"):
+            response.headers["Cache-Control"] = "private, no-store"
     except Exception as exc:
         logger.error("Request failure %s %s", rid, type(exc).__name__)
         response = problem(
@@ -126,3 +141,15 @@ async def database_health() -> dict[str, str]:
         raise HTTPException(503, "Unexpected database response")
     except (SQLAlchemyError, OSError):
         raise HTTPException(503, "Database unavailable") from None
+
+
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=settings.session_secret.get_secret_value()
+    if enabled()
+    else secrets.token_urlsafe(48),
+    session_cookie="__Host-jp",
+    max_age=28800,
+    same_site="lax",
+    https_only=True,
+)

@@ -20,5 +20,8 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
     )
 
+    tracker_password_hash: SecretStr | None = None
+    session_secret: SecretStr | None = None
+
 
 settings = Settings()

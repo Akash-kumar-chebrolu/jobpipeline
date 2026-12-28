@@ -109,3 +109,79 @@ async def test_api(board):
             and r.headers["content-type"] == "application/problem+json"
         )
         assert {"type", "title", "status", "detail", "instance"} <= r.json().keys()
+
+
+@pytest.mark.anyio
+async def test_private_tracker(board, monkeypatch):
+    import re
+    import secrets
+
+    from argon2 import PasswordHasher
+    from pydantic import SecretStr
+    from sqlalchemy.ext.asyncio import async_sessionmaker
+
+    from jobpipeline.config import settings
+    from jobpipeline.models import Application, ApplicationEvent
+
+    c, db = board
+    password = secrets.token_urlsafe()
+    monkeypatch.setattr(
+        settings, "tracker_password_hash", SecretStr(PasswordHasher().hash(password))
+    )
+    monkeypatch.setattr(
+        settings, "session_secret", SecretStr(secrets.token_urlsafe(40))
+    )
+    factory = async_sessionmaker(
+        await db.connection(),
+        join_transaction_mode="create_savepoint",
+        expire_on_commit=False,
+    )
+
+    async def session():
+        async with factory() as s:
+            yield s
+
+    app.dependency_overrides[get_session] = session
+
+    def token(r):
+        return re.search('name="csrf" value="([^"]+)"', r.text).group(1)
+
+    assert (await c.get("/tracker")).headers["location"] == "/tracker/login"
+    login = await c.get("/tracker/login")
+    assert (
+        await c.post("/tracker/login", data={"password": password, "csrf": "bad"})
+    ).status_code == 403
+    signed = await c.post(
+        "/tracker/login", data={"password": password, "csrf": token(login)}
+    )
+    assert signed.status_code == 303
+    cookie = signed.headers["set-cookie"].lower()
+    assert all(v in cookie for v in ("secure", "httponly", "samesite=lax"))
+    job_id = await db.scalar(select(Job.id).limit(1))
+    detail = await c.get(f"/jobs/{job_id}")
+    csrf = token(detail)
+    assert (
+        await c.post("/tracker/save", data={"csrf": csrf, "job_id": job_id})
+    ).status_code == 303
+    key = await db.scalar(select(Application.id).where(Application.job_id == job_id))
+    for status, expected in [
+        ("accepted", 409),
+        ("applied", 303),
+        ("interview", 303),
+        ("offer", 303),
+        ("accepted", 303),
+        ("withdrawn", 409),
+    ]:
+        r = await c.post(
+            "/tracker/status", data={"key": key, "csrf": csrf, "status": status}
+        )
+        assert r.status_code == expected
+    events = await db.scalars(
+        select(ApplicationEvent.status)
+        .where(ApplicationEvent.application_id == key)
+        .order_by(ApplicationEvent.id)
+    )
+    assert list(events) == ["wishlist", "applied", "interview", "offer", "accepted"]
+    assert (await c.get("/tracker")).status_code == 200
+    await c.post("/tracker/logout", data={"csrf": csrf})
+    assert (await c.get("/tracker")).status_code == 303

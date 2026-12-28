@@ -8,7 +8,7 @@
 {% set repo="https://github.com/Akash-kumar-chebrolu/jobpipeline" %}
 <a class="skip" href="#content">Skip to content</a>
 <header><div class="wrap bar"><a class="brand" href="/">JobPipeline</a>
-<nav><a href="/" {% if request.url.path=='/' %}aria-current="page"{% endif %}>Jobs</a><a href="/about" {% if request.url.path=='/about' %}aria-current="page"{% endif %}>About</a><a href="/docs">API docs</a><a href="{{repo}}">GitHub ↗</a></nav></div></header>
+<nav><a href="/" {% if request.url.path=='/' %}aria-current="page"{% endif %}>Jobs</a><a href="/about" {% if request.url.path=='/about' %}aria-current="page"{% endif %}>About</a><a href="/docs">API docs</a><a href="{{repo}}">GitHub ↗</a>{% if request.state.owner %}<a href="/tracker">Tracker</a>{% endif %}</nav></div></header>
 <main class="wrap" id="content">{% block body %}{% endblock %}</main>
 <footer class="wrap">Listings from Remotive and Arbeitnow. Each one links to the original post.<br>Built by Akash Kumar Chebrolu · <a href="{{repo}}">Source on GitHub</a></footer>
 </body></html>

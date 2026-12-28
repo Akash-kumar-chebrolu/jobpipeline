@@ -147,3 +147,23 @@ class RawPayload(Base):
             name="uq_raw_payloads_source_item_hash",
         ),
     )
+
+
+class Application(Base):
+    __tablename__ = "applications"
+    id: Mapped[PrimaryKey]
+    job_id: Mapped[int | None] = mapped_column(
+        ForeignKey("jobs.id", ondelete="SET NULL"), unique=True
+    )
+    title: Mapped[str]
+    company: Mapped[str]
+    status: Mapped[str]
+    created_at: Mapped[Created]
+
+
+class ApplicationEvent(Base):
+    __tablename__ = "application_events"
+    id: Mapped[PrimaryKey]
+    application_id: Mapped[int] = mapped_column(ForeignKey("applications.id"))
+    status: Mapped[str]
+    created_at: Mapped[Created]
