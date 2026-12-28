@@ -35,3 +35,9 @@
 - Commit the attempt and live fetch timestamp before HTTP. A failed fetch consumes the interval. Offline file runs leave the live timestamp alone.
 - Write snapshots, companies, listings and final counts in one transaction. A failure rolls these changes back and records the failure separately.
 - Only a complete, nonempty snapshot without rejected items can deactivate absent jobs. This protects existing listings when a feed unexpectedly returns no items.
+
+## Repeat imports
+
+- Match company names by collapsed whitespace and Unicode case folding. Retain the first display spelling for each key.
+- PostgreSQL checks the source and external ID together. A conflict updates only when the normalized content hash differs. Creation and first-seen timestamps remain intact.
+- RETURNING reports changed rows. The PostgreSQL-specific xmax check distinguishes inserts from conflict updates in this statement. Tests exercise both paths on PostgreSQL 18. Unchanged IDs are refreshed separately.

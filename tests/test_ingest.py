@@ -3,7 +3,7 @@ from pathlib import Path
 
 import httpx
 import pytest
-from sqlalchemy import select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from jobpipeline.config import settings
@@ -12,7 +12,7 @@ from jobpipeline.ingest.__main__ import parse_args
 from jobpipeline.ingest.arbeitnow import Arbeitnow
 from jobpipeline.ingest.remotive import Remotive
 from jobpipeline.ingest.runner import prepare, run_source
-from jobpipeline.models import IngestRun, RawPayload
+from jobpipeline.models import IngestRun, Job, RawPayload
 from jobpipeline.repositories import companies, runs
 
 DATA = Path(__file__).parent / "data"
@@ -27,6 +27,9 @@ async def sessions(anyio_backend):
                 conn, expire_on_commit=False, join_transaction_mode="create_savepoint"
             )
             async with factory.begin() as session:
+                # Outer rollback restores any existing local test listings.
+                await session.execute(delete(Job))
+                await session.execute(delete(RawPayload))
                 source = await runs.get_source(session, "remotive")
                 source.last_fetched_at = None
             yield factory
@@ -125,11 +128,6 @@ async def test_a_repeat_import(sessions, tmp_path, adapter, filename, key):
         transport=httpx.MockTransport(lambda _: pytest.fail("network"))
     ) as client:
         first = await run_source(adapter, client, path, sessions=sessions)
-        if first.error_message in {
-            "Phase 4a company key exercise",
-            "Phase 4b jobs upsert exercise",
-        }:
-            pytest.skip(first.error_message)
         assert first.status == "success" and first.inserted == len(valid)
         second = await run_source(adapter, client, path, sessions=sessions)
     assert second.status == "success"
@@ -164,7 +162,6 @@ async def test_snapshot_refresh(sessions):
     from datetime import UTC, datetime
     from uuid import uuid4
 
-    from jobpipeline.models import Job
     from jobpipeline.repositories import jobs
 
     async with sessions.begin() as session:
@@ -200,3 +197,101 @@ async def test_snapshot_refresh(sessions):
         await jobs.refresh(session, source.id, [], ids, True)
         await session.refresh(missing)
         assert not missing.is_active
+
+
+@pytest.mark.anyio
+async def test_b_salary_change_updates_in_place(sessions, tmp_path):
+
+    items = json.loads((DATA / "remotive_sample.json").read_text())["jobs"][:2]
+    path = tmp_path / "salary.json"
+    path.write_text(json.dumps({"jobs": items}))
+
+    async def snapshot():
+        async with sessions() as session:
+            count = await session.scalar(select(func.count()).select_from(Job))
+            job = await session.scalar(
+                select(Job).where(
+                    Job.source_id == first.source_id,
+                    Job.external_id == str(items[0]["id"]),
+                )
+            )
+            return count, job
+
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(lambda _: pytest.fail("network"))
+    ) as client:
+        first = await run_source(Remotive(), client, path, sessions=sessions)
+        assert first.status == "success" and first.inserted == 2
+        before_count, before = await snapshot()
+        items[0]["salary"] = "USD 91,000"
+        path.write_text(json.dumps({"jobs": items}))
+        second = await run_source(Remotive(), client, path, sessions=sessions)
+        assert second.status == "success"
+        assert (second.inserted, second.updated, second.unchanged) == (0, 1, 1)
+        after_count, after = await snapshot()
+        assert before_count == after_count
+        assert (before.id, before.first_seen_at, before.created_at) == (
+            after.id,
+            after.first_seen_at,
+            after.created_at,
+        )
+        assert after.salary_raw == "USD 91,000"
+        assert before.content_hash != after.content_hash
+
+
+@pytest.mark.anyio
+async def test_partial_feed_preserves_missing_jobs_until_complete(sessions, tmp_path):
+    items = json.loads((DATA / "remotive_sample.json").read_text())["jobs"]
+    path = tmp_path / "snapshot.json"
+
+    async def ingest(rows):
+        path.write_text(json.dumps({"jobs": rows}))
+        return await run_source(Remotive(), client, path, sessions=sessions)
+
+    async def active():
+        async with sessions() as session:
+            return set(
+                await session.scalars(select(Job.external_id).where(Job.is_active))
+            )
+
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(lambda _: pytest.fail("network"))
+    ) as client:
+        assert (await ingest(items[:2])).inserted == 2
+        partial = await ingest([items[0], items[2], items[-1]])
+        assert (partial.status, partial.rejected, partial.inserted) == ("partial", 1, 1)
+        assert partial.watermark is None
+        assert await active() == {"101", "102", "103"}
+        complete = await ingest(items[:1])
+        assert complete.status == "success" and complete.watermark is not None
+        assert await active() == {"101"}
+        revived = await ingest(items[:2])
+        assert revived.unchanged == 2
+        assert await active() == {"101", "102"}
+
+
+@pytest.mark.anyio
+async def test_arbeitnow_overlap_and_missing_rows(sessions, tmp_path):
+    pages = [
+        json.loads((DATA / f"arbeitnow_page{i}.json").read_text())["data"]
+        for i in (1, 2)
+    ]
+    path = tmp_path / "combined.json"
+    path.write_text(json.dumps({"data": pages[0] + pages[1]}))
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(lambda _: pytest.fail("network"))
+    ) as client:
+        first = await run_source(Arbeitnow(), client, path, sessions=sessions)
+        assert (first.items_seen, first.inserted) == (6, 5)
+        second = await run_source(
+            Arbeitnow(), client, DATA / "arbeitnow_page1.json", sessions=sessions
+        )
+        assert second.unchanged == 3
+    async with sessions() as session:
+        assert (
+            await session.scalar(
+                select(func.count()).select_from(Job).where(Job.is_active)
+            )
+            == 5
+        )
+        assert await session.scalar(select(func.count()).select_from(RawPayload)) == 5

@@ -13,7 +13,7 @@ from .base import RawJob
 
 def normalize_company_key(name: str) -> str:
     """Return the whitespace-normalized, casefolded company lookup key."""
-    raise NotImplementedError("Phase 4a company key exercise")
+    return " ".join(name.split()).casefold()
 
 
 def content_hash(fields: dict) -> str:

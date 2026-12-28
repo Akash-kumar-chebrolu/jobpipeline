@@ -6,6 +6,6 @@ For Phase 2, Codex reviewed the Alembic draft, corrected column renames and roll
 
 Codex wrote the two feed adapters, generated synthetic listings and tested HTTP behavior offline. It checked the saved Remotive file locally. Arbeitnow was tested with synthetic data only.
 
-Codex implemented validation, description sanitization, hashing and maintenance. It wrote five separate company-key exercise cases and left the function for the project author.
+Codex implemented validation, description sanitization, hashing and maintenance. It wrote five company-key cases that now run in the default suite.
 
-Codex built the import CLI, run tracking, repositories and offline tests. Company-key normalization, the job upsert, the duplicate query and the salary-change test remain author exercises. Repeat-import verification is pending.
+Codex built the import CLI, run tracking, repositories and offline tests. At the author's request, Codex also completed company normalization, the jobs upsert, duplicate detection and salary-change tests. Two local imports per source verified repeat behavior using a saved Remotive response and synthetic Arbeitnow pages.

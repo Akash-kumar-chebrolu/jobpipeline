@@ -125,8 +125,6 @@ async def run_source(
     except FetchError as exc:
         status = exc.http_status
         message = str(exc)
-    except NotImplementedError as exc:
-        message = str(exc)
     except Exception as exc:
         # Driver exceptions can contain SQL parameters or untrusted response data.
         message = f"Ingestion failed ({type(exc).__name__})"
