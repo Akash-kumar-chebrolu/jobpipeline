@@ -72,6 +72,25 @@ The company key exercise is separate from the default test suite. Implement `nor
 .\.venv\Scripts\python -m pytest tests/unit/company_key_exercise.py -q
 ```
 
+### Offline ingestion
+
+The CLI records attempts, validates files and rolls back failed imports. **Valid listings cannot be stored yet.** The company key above and the jobs upsert in `jobpipeline/repositories/jobs.py` are author exercises. The two repeat-import tests report skips until these steps are implemented. Run them against the local test database with:
+
+```powershell
+.\.venv\Scripts\python -m pytest tests/test_ingest.py -q -rs
+```
+
+After completing the exercises, use a local development database for these imports. The Remotive fixture contains one deliberately invalid listing, so expect a partial run. File mode bypasses HTTP and the six-hour interval and is unavailable in production.
+
+```powershell
+.\.venv\Scripts\python -m jobpipeline.ingest --source remotive --from-file tests/data/remotive_sample.json
+.\.venv\Scripts\python -m jobpipeline.ingest --source arbeitnow --from-file tests/data/arbeitnow_page1.json
+```
+
+For the upsert, return a mapping from changed external IDs to insertion flags. Preserve first-seen and creation times. The runner refreshes unchanged records separately. Verify a salary change updates one row without increasing the listing count, then check for duplicate source and external-ID pairs.
+
+### Retention
+
 The maintenance command (`python -m jobpipeline.maintenance`) modifies the configured database. It deactivates Arbeitnow jobs unseen for over 14 days, deletes raw snapshots older than 30 days and deletes inactive jobs unseen for over 60 days. The automated test rolls these operations back.
 
 ## Sources and next steps

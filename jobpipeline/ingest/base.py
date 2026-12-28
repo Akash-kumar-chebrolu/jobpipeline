@@ -12,7 +12,7 @@ type Item = dict[str, object]
 class FetchResult:
     items: list[object]
     complete: bool
-    http_status: int
+    http_status: int | None
 
 
 @dataclass(frozen=True)
@@ -33,6 +33,9 @@ class RawJob:
 
 class Adapter(Protocol):
     code: str
+    envelope: str
+    id_field: str
+    complete: bool
     retry_delays: tuple[float, ...]
 
     async def fetch(self, client: httpx.AsyncClient) -> FetchResult: ...

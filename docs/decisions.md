@@ -28,3 +28,10 @@
 - Strip untrusted markup with nh3 and derive searchable text from the result. Ignore script, style and iframe contents. Preserve inline word boundaries and separate paragraphs.
 - Treat conflicting job types as unknown. Use exact case-insensitive matches to avoid inferring a type from ambiguous descriptions.
 - Apply all retention rules in one transaction. Each cutoff uses a strict comparison so rows exactly on the boundary survive.
+
+## Import transactions
+
+- A dedicated PostgreSQL connection holds the advisory lock across all selected sources. The CLI releases it even when an import fails.
+- Commit the attempt and live fetch timestamp before HTTP. A failed fetch consumes the interval. Offline file runs leave the live timestamp alone.
+- Write snapshots, companies, listings and final counts in one transaction. A failure rolls these changes back and records the failure separately.
+- Only a complete, nonempty snapshot without rejected items can deactivate absent jobs. This protects existing listings when a feed unexpectedly returns no items.

@@ -6,13 +6,16 @@ from .http import fetch_page
 
 class Remotive:
     code = "remotive"
+    envelope = "jobs"
+    id_field = "id"
+    complete = True
     retry_delays = (30.0,)
 
     async def fetch(self, client: httpx.AsyncClient) -> FetchResult:
         items, status = await fetch_page(
             client, "https://remotive.com/api/remote-jobs", "jobs", self.retry_delays
         )
-        return FetchResult(items, True, status)
+        return FetchResult(items, self.complete, status)
 
     def to_raw(self, item: object) -> RawJob:
         data = require_item(item)

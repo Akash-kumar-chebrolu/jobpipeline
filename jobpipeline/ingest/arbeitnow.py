@@ -8,6 +8,9 @@ from .http import fetch_page
 
 class Arbeitnow:
     code = "arbeitnow"
+    envelope = "data"
+    id_field = "slug"
+    complete = False
     retry_delays = (1.0, 2.0, 4.0)
 
     async def fetch(self, client: httpx.AsyncClient) -> FetchResult:
@@ -24,7 +27,7 @@ class Arbeitnow:
             )
             items.extend(batch)
         # Two pages cannot establish that an older listing disappeared.
-        return FetchResult(items, False, status)
+        return FetchResult(items, self.complete, status)
 
     def to_raw(self, item: object) -> RawJob:
         data = require_item(item)
