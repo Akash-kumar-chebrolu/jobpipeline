@@ -2,11 +2,13 @@
 
 [![JobPipeline CI](https://github.com/Akash-kumar-chebrolu/jobpipeline/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Akash-kumar-chebrolu/jobpipeline/actions/workflows/ci.yml)
 
-JobPipeline is a searchable job board built with FastAPI and PostgreSQL. It imports listings from Remotive and Arbeitnow, tracks changes and links each result to its original post.
+JobPipeline imports listings from Remotive and Arbeitnow into a searchable job board and JSON API. It tracks listing changes and includes a private application tracker.
+
+The FastAPI service runs on Render and uses async SQLAlchemy 2.0 with PostgreSQL 18 on Neon. Alembic manages schema migrations. GitHub Actions runs pytest in CI and schedules imports.
 
 [Browse jobs](https://jobpipeline-rrpj.onrender.com/) | [API docs](https://jobpipeline-rrpj.onrender.com/docs) | [Health](https://jobpipeline-rrpj.onrender.com/health) | [Database health](https://jobpipeline-rrpj.onrender.com/health/db)
 
-The first load can take up to a minute on the free tier.
+The free Render service can sleep between requests. Production cold-start time and sustained throughput are unknown.
 
 ## How it works
 
@@ -19,9 +21,19 @@ Feed or JSON file -> adapter -> validation and sanitization -> PostgreSQL
 
 The database probe checks connectivity. It does not check schema permissions or whether listings exist.
 
+## Build Notes
+
+- **Listing identity.** I made `(source_id, external_id)` unique because two providers can reuse an ID. I compare content hashes on conflict so an unchanged listing gets a new last-seen time without changing its edit time.
+- **Transactions.** I record each live attempt before fetching. I commit the listings, raw snapshots and final counts together so a failed batch can roll back without losing the attempt history.
+- **Source limits.** I link every listing to its original post and name the provider. To respect Remotive’s rate limits, I schedule two imports a day and allow one retry after 30 seconds for transient failures.
+- **Missing jobs.** I deactivate absent Remotive listings only after a complete, nonempty import with no rejected items. I use a 14-day cutoff for Arbeitnow because I fetch only two pages.
+- **Search and paging.** I use PostgreSQL full-text search to avoid running a separate search service. I page by publication time and ID to break ties. The trade-off is that readers can follow a cursor but cannot jump directly to a page number.
+
+I used Codex for [implementation, testing and deployment](docs/ai-use.md).
+
 ## Database schema
 
-The migration seeds Remotive and Arbeitnow. A source ID and external job ID identify each listing. PostgreSQL indexes the title and description for full-text search, tags for filtering, and active listings by publication time and ID. Import runs track outcomes, while raw snapshots are unique per source, listing and payload hash.
+I store each distinct raw payload once per source and listing. I index the search vector and tags with GIN and use a partial index for active listings ordered by publication time and ID.
 
 Revision `ba33ada92e13` expects empty baseline tables. If they already contain data, prepare a backfill before upgrading. The rollback removes seeded sources and is intended for an unused database.
 
@@ -73,7 +85,7 @@ psql -h 127.0.0.1 -U jobpipeline_app -d jobpipeline_dev -f scripts/check_duplica
 
 Run the imports twice. The second pass should report zero inserts and updates, and the query should return zero rows. A changed salary updates the existing listing. Unchanged listings refresh their last-seen time without changing their edit time.
 
-Only a complete, nonempty Remotive snapshot without rejected rows can deactivate missing jobs. Use a separate development database when experimenting with smaller complete snapshots. Arbeitnow imports never deactivate missing jobs because the two pages cover only part of its feed.
+Use a separate development database for smaller Remotive snapshots. A valid subset can deactivate other listings if the importer treats it as a complete feed.
 
 ### Retention
 
@@ -94,7 +106,3 @@ Use the [job board](https://jobpipeline-rrpj.onrender.com/) without JavaScript. 
 GitHub Actions schedules imports at 07:45 and 19:45 IST and runs retention weekly. Runs may be delayed. [Scheduled workflows can be disabled after 60 days without activity](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows) in a public repository.
 
 Next I would compare search quality across German and English listings and measure how often the same post appears on both feeds. See the [local query measurements](docs/performance.md) and [design decisions](docs/decisions.md).
-
-## How this was built
-
-I started with FastAPI health checks and an initial PostgreSQL schema while learning backend development. I used Codex to extend the schema, implement the importer and website, run tests and deploy the service. The [AI use notes](docs/ai-use.md) describe the work by phase.

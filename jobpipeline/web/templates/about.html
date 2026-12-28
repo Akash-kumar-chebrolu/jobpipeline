@@ -4,4 +4,7 @@
 <h2>How it works</h2><p>I use each source’s listing ID to avoid duplicates. If a salary changes, the importer updates the existing row. I strip unsafe HTML from descriptions before storing and displaying them.</p><p>Each page starts after the last listing you saw. That keeps new posts from pushing older ones onto a page you’ve already read.</p>
 <h2>Sources and limits</h2>{% for s in sources %}<p><a href="{{s.site_url}}">{{s.name}}</a> · <a href="{{s.terms_url}}">API terms</a></p>{% endfor %}
 <p>Remotive shares listings a day after posting. Arbeitnow covers mostly Europe. The free server can take up to a minute to wake up.</p>
-<h2>How this was built</h2><p>I’m Akash Kumar Chebrolu, a 2025 B.Tech CSE graduate based in Visakhapatnam. I used Codex to help build and test this project. Read the <a href="{{repo}}/blob/main/docs/ai-use.md">AI use notes</a> or browse the <a href="{{repo}}">repository</a>.</p></div>{% endblock %}
+<h2>About me</h2>
+<p>I’m Akash Kumar Chebrolu, a 2025 B.Tech CSE graduate based in Visakhapatnam. I’m looking for junior backend roles.</p>
+<p>I used Codex for implementation and testing. Read the <a href="{{repo}}/blob/main/docs/ai-use.md">development notes</a> or browse the <a href="{{repo}}">repository</a>.</p>
+</div>{% endblock %}
