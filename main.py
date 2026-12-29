@@ -18,6 +18,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from api.routes import router as api
 from config import settings
 from db import database_ready, engine
+from diagnostics import log_failure
 from web.routes import render
 from web.routes import router as web
 from web.tracker import enabled
@@ -99,7 +100,7 @@ async def headers(request: Request, call_next):
         if request.state.owner or request.url.path.startswith("/tracker"):
             response.headers["Cache-Control"] = "private, no-store"
     except Exception as exc:
-        logger.error("Request failure %s %s", rid, type(exc).__name__)
+        log_failure(logger, f"Request failure {rid}", exc)
         response = problem(
             request, 500, "This page could not load. Please try again later."
         )

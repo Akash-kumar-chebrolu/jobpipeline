@@ -1,17 +1,21 @@
 import argparse
 import asyncio
+import logging
 import sys
 from pathlib import Path
 from time import monotonic
 
 from config import settings
 from db import engine
+from diagnostics import log_failure
 from repositories.runs import ingestion_lock
 
 from .arbeitnow import Arbeitnow
 from .http import make_client
 from .remotive import Remotive
 from .runner import run_source
+
+logger = logging.getLogger(__name__)
 
 SOURCES = {adapter.code: adapter for adapter in (Remotive(), Arbeitnow())}
 
@@ -47,14 +51,14 @@ async def main(args):
                     print(
                         f"source={adapter.code} status={run.status} seen={run.items_seen} "
                         f"inserted={run.inserted} updated={run.updated} unchanged={run.unchanged} "
-                        f"rejected={run.rejected} duration_ms={duration}"
+                        f"rejected={run.rejected} duplicates={run.duplicates} duration_ms={duration}"
                     )
                     if run.status == "failed":
                         failed = True
                         print(run.error_message, file=sys.stderr)
         return int(failed)
     except Exception as exc:
-        print(f"Ingestion unavailable ({type(exc).__name__})", file=sys.stderr)
+        log_failure(logger, "Ingestion unavailable", exc)
         return 1
     finally:
         await engine.dispose()

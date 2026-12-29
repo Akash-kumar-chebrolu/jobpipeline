@@ -7,6 +7,7 @@ from pathlib import Path
 import httpx
 
 from db import Session
+from diagnostics import log_failure
 from models import IngestRun
 from repositories import companies, jobs, runs
 
@@ -25,7 +26,7 @@ def read_file(adapter: Adapter, path: Path) -> FetchResult:
 def prepare(adapter, items, run):
     payloads = []
     records = {}
-    rejected = 0
+    rejected = duplicates = 0
     for item in items:
         identifier = item.get(adapter.id_field) if isinstance(item, dict) else None
         external = str(identifier).strip() if type(identifier) in (str, int) else ""
@@ -43,11 +44,14 @@ def prepare(adapter, items, run):
                     )
                 )
             row = normalize_job(adapter.code, adapter.to_raw(item))
-            records.setdefault(row["external_id"], row)
+            if row["external_id"] in records:
+                duplicates += 1
+            else:
+                records[row["external_id"]] = row
         except ValueError as exc:
             rejected += 1
             logger.warning("Rejected %s id=%r: %s", adapter.code, external[:80], exc)
-    return payloads, records, rejected
+    return payloads, records, rejected, duplicates
 
 
 async def store(session, result, run, payloads, records):
@@ -114,7 +118,9 @@ async def run_source(
         result = read_file(adapter, path) if path else await adapter.fetch(client)
         status = result.http_status
         seen = len(result.items)
-        payloads, records, rejected = prepare(adapter, result.items, run)
+        payloads, records, rejected, duplicates = prepare(adapter, result.items, run)
+        if seen != len(records) + rejected + duplicates:
+            raise RuntimeError("Ingestion input counts do not reconcile")
         async with sessions.begin() as session:
             run = await session.get(IngestRun, run_id)
             run.http_status = status
@@ -125,8 +131,14 @@ async def run_source(
     except FetchError as exc:
         status = exc.http_status
         message = str(exc)
+        log_failure(
+            logger, f"Ingestion failed source={adapter.code} run_id={run_id}", exc
+        )
     except Exception as exc:
-        # Driver exceptions can contain SQL parameters or untrusted response data.
+        log_failure(
+            logger, f"Ingestion failed source={adapter.code} run_id={run_id}", exc
+        )
+        # Keep the persisted/public-facing summary free of sensitive details.
         message = f"Ingestion failed ({type(exc).__name__})"
     async with sessions.begin() as session:
         run = await session.get(IngestRun, run_id)

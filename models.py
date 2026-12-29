@@ -122,6 +122,20 @@ class IngestRun(Base):
     rejected: Mapped[Counter]
     error_message: Mapped[str | None] = mapped_column(String(500))
     watermark: Mapped[Timestamp | None]
+
+    @property
+    def duplicates(self) -> int | None:
+        # Failed runs never committed their output counts.
+        if self.status not in {"success", "partial"}:
+            return None
+        return (
+            self.items_seen
+            - self.inserted
+            - self.updated
+            - self.unchanged
+            - self.rejected
+        )
+
     __table_args__ = (
         CheckConstraint(
             "status IN ('running','success','partial','failed','skipped')",

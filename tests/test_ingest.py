@@ -13,7 +13,7 @@ from ingest.arbeitnow import Arbeitnow
 from ingest.remotive import Remotive
 from ingest.runner import prepare, run_source
 from models import IngestRun, Job, RawPayload
-from repositories import companies, runs
+from repositories import catalog, companies, runs
 
 DATA = Path(__file__).parent / "data"
 
@@ -67,6 +67,7 @@ async def test_failed_fetch_consumes_interval(sessions):
         first = await run_source(Remotive(), client, sessions=sessions)
         second = await run_source(Remotive(), client, sessions=sessions)
     assert first.status == "failed" and first.http_status == 404
+    assert first.duplicates is None
     assert "private body" not in first.error_message
     assert second.status == "skipped" and len(requests) == 1
 
@@ -105,10 +106,10 @@ def test_page_overlap():
         items.extend(
             json.loads((DATA / f"arbeitnow_page{page}.json").read_text())["data"]
         )
-    payloads, records, rejected = prepare(
+    payloads, records, rejected, duplicates = prepare(
         Arbeitnow(), items, IngestRun(id=1, source_id=1)
     )
-    assert (len(payloads), len(records), rejected) == (6, 5, 0)
+    assert (len(payloads), len(records), rejected, duplicates) == (6, 5, 0, 1)
 
 
 @pytest.mark.anyio
@@ -135,7 +136,7 @@ async def test_a_repeat_import(sessions, tmp_path, adapter, filename, key):
 
 
 @pytest.mark.anyio
-async def test_storage_failure_rolls_back_payloads(sessions, monkeypatch):
+async def test_storage_failure_rolls_back_payloads(sessions, monkeypatch, caplog):
     def fail(name):
         raise RuntimeError("private details")
 
@@ -148,6 +149,8 @@ async def test_storage_failure_rolls_back_payloads(sessions, monkeypatch):
         )
     assert (run.status, run.items_seen, run.rejected) == ("failed", 5, 1)
     assert "private details" not in run.error_message
+    assert "RuntimeError: private details" in caplog.text
+    assert "Traceback" in caplog.text
     async with sessions() as session:
         assert (
             await session.scalar(
@@ -282,11 +285,18 @@ async def test_arbeitnow_overlap_and_missing_rows(sessions, tmp_path):
         transport=httpx.MockTransport(lambda _: pytest.fail("network"))
     ) as client:
         first = await run_source(Arbeitnow(), client, path, sessions=sessions)
-        assert (first.items_seen, first.inserted) == (6, 5)
+        assert (first.items_seen, first.inserted, first.duplicates) == (6, 5, 1)
+        async with sessions() as session:
+            summary = await catalog.stats(session)
+            latest = next(
+                row for row in summary["latest"] if row["source"] == "arbeitnow"
+            )
+            assert latest["duplicates"] == 1
+            assert summary["totals_7d"]["duplicates"] >= 1
         second = await run_source(
             Arbeitnow(), client, DATA / "arbeitnow_page1.json", sessions=sessions
         )
-        assert second.unchanged == 3
+        assert second.unchanged == 3 and second.duplicates == 0
     async with sessions() as session:
         assert (
             await session.scalar(

@@ -82,7 +82,16 @@ async def test_client_errors_stop_immediately(source, status, sleep):
     sleep.assert_not_awaited()
 
 
-@pytest.mark.parametrize("error", [httpx.ReadTimeout, httpx.ConnectError, None])
+@pytest.mark.parametrize(
+    "error",
+    [
+        httpx.ReadTimeout,
+        httpx.ConnectError,
+        httpx.ReadError,
+        httpx.RemoteProtocolError,
+        None,
+    ],
+)
 async def test_remotive_retry_limit(error, sleep):
     calls = []
 
@@ -127,3 +136,18 @@ async def test_malformed_response_is_not_an_empty_snapshot(body, sleep):
         await fetch(Remotive(), lambda _: httpx.Response(200, content=body))
     assert exc.value.http_status == 200
     sleep.assert_not_awaited()
+
+
+@pytest.mark.parametrize("error", [httpx.ReadError, httpx.RemoteProtocolError])
+async def test_interrupted_download_recovers(error, sleep):
+    class BrokenBody(httpx.AsyncByteStream):
+        async def __aiter__(self):
+            yield b'{"jobs": ['
+            raise error("simulated broken response")
+
+    responses = iter(
+        [httpx.Response(200, stream=BrokenBody()), fixture("remotive_sample")]
+    )
+    result = await fetch(Remotive(), lambda _: next(responses))
+    assert result.http_status == 200 and len(result.items) == 5
+    sleep.assert_awaited_once_with(30)

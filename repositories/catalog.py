@@ -1,6 +1,6 @@
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, literal_column, select, tuple_
+from sqlalchemy import case, func, literal_column, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models import Company as C
@@ -136,14 +136,29 @@ async def sources(db: AsyncSession):
 
 async def stats(db: AsyncSession):
     fields = [R.items_seen, R.inserted, R.updated, R.unchanged, R.rejected]
+    duplicates = case(
+        (
+            R.status.in_(("success", "partial")),
+            R.items_seen - R.inserted - R.updated - R.unchanged - R.rejected,
+        ),
+        else_=None,
+    ).label("duplicates")
     latest = (
-        select(S.code.label("source"), R.started_at, R.finished_at, R.status, *fields)
+        select(
+            S.code.label("source"),
+            R.started_at,
+            R.finished_at,
+            R.status,
+            *fields,
+            duplicates,
+        )
         .join(S)
         .distinct(S.code)
         .order_by(S.code, R.started_at.desc(), R.id.desc())
     )
     totals = select(
         func.count().label("runs"),
+        func.coalesce(func.sum(duplicates), 0).label("duplicates"),
         *[func.coalesce(func.sum(c), 0).label(c.key) for c in fields],
     ).where(R.started_at >= datetime.now(UTC) - timedelta(days=7))
     return dict(

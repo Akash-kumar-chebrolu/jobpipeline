@@ -70,6 +70,7 @@ class Run(BaseModel):
     updated: int
     unchanged: int
     rejected: int
+    duplicates: int | None
 
 
 class Stats(BaseModel):

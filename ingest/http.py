@@ -33,8 +33,14 @@ async def fetch_page(
     for attempt in range(len(delays) + 1):
         try:
             response = await client.get(url)
-        except (httpx.TimeoutException, httpx.ConnectError):
-            failure = FetchError("Feed connection failed")
+        except (
+            httpx.TimeoutException,
+            httpx.NetworkError,
+            httpx.RemoteProtocolError,
+        ) as exc:
+            # A GET is safe to retry after an interrupted body or connection.
+            failure = FetchError(f"Feed transport failed ({type(exc).__name__})")
+            failure.__cause__ = exc
         else:
             status = response.status_code
             if response.is_success:

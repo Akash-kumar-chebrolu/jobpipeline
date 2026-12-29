@@ -11,8 +11,8 @@
 - A listing is unique within its source. Raw JSON snapshots also include the payload hash in their unique key, so a changed snapshot can be retained without storing identical repeats.
 - Tags use a PostgreSQL text array with a GIN index. A join table would be useful if tags acquired their own metadata. For now, a listing owns its tags.
 - PostgreSQL stores the weighted search vector on each write. The GIN index can then find matching words without parsing every description on each read. The active-only index orders ties by descending ID.
-- Plan to prune raw snapshots after 30 days to limit Neon storage. Indefinite retention would keep accumulating old versions. Cleanup is implemented in the maintenance command. Scheduling is pending.
-- Plan to schedule imports in GitHub Actions. An in-process scheduler could miss runs when Render sleeps or run more than once across workers.
+- Plan to prune raw snapshots after 30 days to limit Neon storage. Indefinite retention would keep accumulating old versions. Cleanup is implemented in the maintenance command. GitHub Actions runs maintenance on Sundays at 03:45 UTC.
+- GitHub Actions schedules imports at 02:15 and 14:15 UTC. An in-process scheduler could miss runs when Render sleeps or run more than once across workers.
 - Revision ba33ada92e13 targets an empty initial schema. Populated baselines need a separate backfill for company keys, publication times and hashes. Rollback removes source seeds and refuses to discard jobs, companies or import history.
 
 ## Feed adapters
@@ -33,7 +33,8 @@
 
 - A dedicated PostgreSQL connection holds the advisory lock across all selected sources. The CLI releases it even when an import fails.
 - Commit the attempt and live fetch timestamp before HTTP. A failed fetch consumes the interval. Offline file runs leave the live timestamp alone.
-- Write snapshots, companies, listings and final counts in one transaction. A failure rolls these changes back and records the failure separately.
+- Write snapshots, companies, listings and final counts in one transaction. A failure rolls these changes back and records the failure separately. Detailed tracebacks go to operator logs with configured credentials redacted. The persisted error stays a short summary.
+- For completed imports, items seen = inserted + updated + unchanged + rejected + duplicates. Repeated valid external IDs within one fetch are counted separately from unchanged database rows; the first valid occurrence wins. Duplicate counts are derived for completed runs only, so failed attempts do not appear to have duplicates.
 - Only a complete, nonempty snapshot without rejected items can deactivate absent jobs. This protects existing listings when a feed unexpectedly returns no items.
 
 ## Repeat imports

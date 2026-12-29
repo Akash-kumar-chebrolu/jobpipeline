@@ -46,7 +46,7 @@ The adapters convert source-specific fields into immutable raw job records. The 
 | [Remotive](https://remotive.com/) | Full feed | 30 seconds, once |
 | [Arbeitnow](https://www.arbeitnow.com/) | Pages 1 and 2, one second apart | 1, 2 and 4 seconds with up to 30% jitter |
 
-Only timeouts, connection failures and 5xx responses trigger retries. A missing list or failed second page fails the fetch. Offline tests use synthetic JSON under `tests/data/` and HTTPX MockTransport. Run them with `.\.venv\Scripts\python -m pytest tests/unit -q`. Keep real downloads under the ignored `practice/` directory.
+Only timeouts, network failures (including interrupted downloads), remote protocol errors and 5xx responses trigger retries. A missing list or failed second page fails the fetch. Offline tests use synthetic JSON under `tests/data/` and HTTPX MockTransport. Run them with `.\.venv\Scripts\python -m pytest tests/unit -q`. Keep real downloads under the ignored `practice/` directory.
 
 ## Local setup
 
