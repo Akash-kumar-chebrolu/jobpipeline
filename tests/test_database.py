@@ -2,8 +2,8 @@ from unittest.mock import AsyncMock, MagicMock
 
 from fastapi.testclient import TestClient
 
-from db import engine
-from main import app
+from jobpipeline.db import engine
+from jobpipeline.main import app
 
 
 def test_database_health():

@@ -1,7 +1,7 @@
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
-from models import Company
+from jobpipeline.models import Company
 
 
 async def resolve(session, names: dict[str, str]) -> dict[str, int]:

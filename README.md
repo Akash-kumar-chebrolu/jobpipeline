@@ -61,7 +61,7 @@ if (!(Test-Path .env)) { Copy-Item .env.example .env }
 Set the local app password in .env. Run the [migration and grants](docs/deployment.md#local-setup) in a separate terminal, then start the server and open [the job list](http://127.0.0.1:8000/).
 
 ```powershell
-.\.venv\Scripts\python -m uvicorn main:app --reload
+.\.venv\Scripts\python -m uvicorn jobpipeline.main:app --reload
 ```
 
 ## Tests
@@ -78,8 +78,8 @@ Tests select jobpipeline_test before importing the app, require a loopback host 
 Use a local development database after migrating and granting permissions. The Remotive fixture intentionally contains one invalid listing, so its run is partial. File mode skips HTTP and leaves the live fetch interval unchanged. It is disabled in production.
 
 ```powershell
-.\.venv\Scripts\python -m ingest --source remotive --from-file tests/data/remotive_sample.json
-.\.venv\Scripts\python -m ingest --source arbeitnow --from-file tests/data/arbeitnow_page1.json
+.\.venv\Scripts\python -m jobpipeline.ingest --source remotive --from-file tests/data/remotive_sample.json
+.\.venv\Scripts\python -m jobpipeline.ingest --source arbeitnow --from-file tests/data/arbeitnow_page1.json
 psql -h 127.0.0.1 -U jobpipeline_app -d jobpipeline_dev -f scripts/check_duplicates.sql
 ```
 
@@ -89,7 +89,7 @@ Use a separate development database for smaller Remotive snapshots. A valid subs
 
 ### Retention
 
-The maintenance command (`python -m maintenance`) modifies the configured database. It deactivates Arbeitnow jobs unseen for over 14 days, deletes raw snapshots older than 30 days and deletes inactive jobs unseen for over 60 days. The automated test rolls these operations back.
+The maintenance command (`python -m jobpipeline.maintenance`) modifies the configured database. It deactivates Arbeitnow jobs unseen for over 14 days, deletes raw snapshots older than 30 days and deletes inactive jobs unseen for over 60 days. The automated test rolls these operations back.
 
 ## Search and API
 

@@ -5,9 +5,9 @@ from unittest.mock import AsyncMock
 import httpx
 import pytest
 
-from ingest.arbeitnow import Arbeitnow
-from ingest.http import FetchError, make_client
-from ingest.remotive import Remotive
+from jobpipeline.ingest.arbeitnow import Arbeitnow
+from jobpipeline.ingest.http import FetchError, make_client
+from jobpipeline.ingest.remotive import Remotive
 
 pytestmark = pytest.mark.anyio
 DATA = Path(__file__).parents[1] / "data"

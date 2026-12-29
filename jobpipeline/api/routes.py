@@ -3,10 +3,10 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from db import get_session
-from repositories import catalog
-from schemas import Facets, Filters, Listing, Page, Source, Stats
-from services.search import search
+from jobpipeline.db import get_session
+from jobpipeline.repositories import catalog
+from jobpipeline.schemas import Facets, Filters, Listing, Page, Source, Stats
+from jobpipeline.services.search import search
 
 router = APIRouter(prefix="/api/v1")
 DB = Annotated[AsyncSession, Depends(get_session)]

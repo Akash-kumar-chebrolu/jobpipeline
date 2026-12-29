@@ -5,10 +5,10 @@ import sys
 from pathlib import Path
 from time import monotonic
 
-from config import settings
-from db import engine
-from diagnostics import log_failure
-from repositories.runs import ingestion_lock
+from jobpipeline.config import settings
+from jobpipeline.db import engine
+from jobpipeline.diagnostics import log_failure
+from jobpipeline.repositories.runs import ingestion_lock
 
 from .arbeitnow import Arbeitnow
 from .http import make_client

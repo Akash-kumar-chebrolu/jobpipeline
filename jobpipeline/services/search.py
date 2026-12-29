@@ -3,7 +3,7 @@ from datetime import datetime
 
 from fastapi import HTTPException
 
-from repositories import catalog
+from jobpipeline.repositories import catalog
 
 
 def boundary(value: str):

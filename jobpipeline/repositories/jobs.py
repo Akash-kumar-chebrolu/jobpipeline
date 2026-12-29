@@ -2,7 +2,7 @@ from sqlalchemy import Boolean, func, literal_column, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models import Job
+from jobpipeline.models import Job
 
 
 async def upsert(session: AsyncSession, rows: list[dict]) -> dict[str, bool]:

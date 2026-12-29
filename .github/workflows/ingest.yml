@@ -31,7 +31,7 @@ jobs:
           WEEKLY: ${{ github.event.schedule == '45 3 * * 0' }}
         run: |
           if [ "$WEEKLY" = "true" ]; then
-            python -m maintenance
+            python -m jobpipeline.maintenance
           else
-            python -m ingest --source all
+            python -m jobpipeline.ingest --source all
           fi

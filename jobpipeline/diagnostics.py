@@ -4,7 +4,7 @@ import logging
 import traceback
 from urllib.parse import quote, quote_plus
 
-from config import settings
+from jobpipeline.config import settings
 
 
 def log_failure(logger: logging.Logger, context: str, exc: BaseException) -> None:

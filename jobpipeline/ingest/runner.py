@@ -6,10 +6,10 @@ from pathlib import Path
 
 import httpx
 
-from db import Session
-from diagnostics import log_failure
-from models import IngestRun
-from repositories import companies, jobs, runs
+from jobpipeline.db import Session
+from jobpipeline.diagnostics import log_failure
+from jobpipeline.models import IngestRun
+from jobpipeline.repositories import companies, jobs, runs
 
 from .base import Adapter, FetchResult
 from .http import FetchError, unpack

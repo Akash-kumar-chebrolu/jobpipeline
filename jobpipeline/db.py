@@ -4,7 +4,7 @@ from sqlalchemy import URL, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
-from config import settings
+from jobpipeline.config import settings
 
 
 def make_engine(*, migration=False):

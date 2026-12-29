@@ -2,8 +2,8 @@ import logging
 
 from pydantic import SecretStr
 
-from config import settings
-from diagnostics import log_failure
+from jobpipeline.config import settings
+from jobpipeline.diagnostics import log_failure
 
 
 def test_detailed_traceback_redacts_credentials(monkeypatch, caplog):

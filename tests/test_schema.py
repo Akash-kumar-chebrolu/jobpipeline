@@ -4,8 +4,8 @@ import pytest
 from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 
-from db import Session
-from models import Company, IngestRun, Job, JobSource, RawPayload
+from jobpipeline.db import Session
+from jobpipeline.models import Company, IngestRun, Job, JobSource, RawPayload
 
 
 @pytest.mark.anyio

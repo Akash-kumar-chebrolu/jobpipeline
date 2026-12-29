@@ -3,8 +3,8 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from ingest.base import RawJob
-from ingest.normalize import (
+from jobpipeline.ingest.base import RawJob
+from jobpipeline.ingest.normalize import (
     content_hash,
     employment_type,
     normalize_job,
