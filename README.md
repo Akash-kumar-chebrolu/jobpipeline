@@ -105,4 +105,4 @@ Use the [job board](https://jobpipeline-rrpj.onrender.com/) without JavaScript. 
 
 GitHub Actions schedules imports at 07:45 and 19:45 IST and runs retention weekly. Runs may be delayed. [Scheduled workflows can be disabled after 60 days without activity](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows) in a public repository.
 
-Next I would compare search quality across German and English listings and measure how often the same post appears on both feeds. See the [local query measurements](docs/performance.md) and [design decisions](docs/decisions.md).
+Next I would compare search quality across German and English listings and measure how often the same post appears on both feeds. See the [query benchmark](docs/performance.md) and [design decisions](docs/decisions.md).

@@ -66,7 +66,7 @@ exit
 
 ## Private tracker
 
-The tracker is disabled without an Argon2id hash and a session secret of at least 32 characters. Generate both locally, save the outputs separately as TRACKER_PASSWORD_HASH and SESSION_SECRET in Render, then redeploy. Generate and save a unique random password of at least 32 characters in your password manager before hashing it. The public login has no attempt limit; do not use a memorable or reused password. Never paste the raw password or Neon owner connection string into chat, source control, logs or Render. Only the Argon2id hash and the separate session signing secret belong in Render. Rotate both values together to invalidate existing sessions; verify the new login after redeployment. If an owner credential was exposed, identify the correct Neon project, branch and owner role before resetting it, then update any authorized migration clients that depend on it. The restricted application role is separate.
+The tracker stays off until both TRACKER_PASSWORD_HASH and SESSION_SECRET are set. The login has no attempt limit, so use a random password of at least 32 characters from a password manager. Run the command below, paste its two output lines into those Render variables, and redeploy. Changing both values signs out every session.
 
 ```powershell
 .\.venv\Scripts\python -c "import getpass, secrets; from argon2 import PasswordHasher; print(PasswordHasher().hash(getpass.getpass())); print(secrets.token_urlsafe(48))"
