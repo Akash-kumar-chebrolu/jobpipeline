@@ -16,7 +16,7 @@ def test_database_health():
         }
 
 
-def test_database_unavailable(monkeypatch):
+def test_database_unavailable(monkeypatch, caplog):
     def fake_connect(self):
         raise OSError("Simulated database failure")
 
@@ -29,6 +29,8 @@ def test_database_unavailable(monkeypatch):
         response = client.get("/health/db")
         assert response.status_code == 503
         assert response.json() == {"detail": "Database unavailable"}
+        assert "Database health check failed" in caplog.text
+        assert "OSError: Simulated database failure" in caplog.text
 
 
 def test_unexpected_database_response(monkeypatch):

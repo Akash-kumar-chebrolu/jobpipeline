@@ -4,6 +4,7 @@
 - Use jobpipeline_dev for development and jobpipeline_test for tests. The older jobpipeline database is empty and remains untouched.
 - The migration owner creates objects. A separate app role can change rows, with no access to Alembic bookkeeping. Run the grant script as the same owner so default privileges apply to future tables.
 - Tests use NullPool because TestClient can create separate event loops. Closing each connection prevents a later loop from borrowing a connection bound to the previous one. Production retains pooling.
+- SQLAlchemy checks pooled connections before use so it can replace connections closed while the database was idle.
 - Use `uvicorn jobpipeline.main:app --host 0.0.0.0 --port $PORT` on Render. The root `main.py` is temporary until Render switches to this command.
 ## Search and ingestion schema
 

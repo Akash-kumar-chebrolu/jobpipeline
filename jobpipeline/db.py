@@ -26,6 +26,7 @@ def make_engine(*, migration=False):
     return create_async_engine(
         url,
         hide_parameters=True,
+        pool_pre_ping=True,
         connect_args={
             "ssl": ssl.create_default_context() if settings.db_ssl else False
         },

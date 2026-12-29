@@ -140,7 +140,8 @@ async def database_health() -> dict[str, str]:
         if await database_ready():
             return {"status": "ok", "database": "connected"}
         raise HTTPException(503, "Unexpected database response")
-    except (SQLAlchemyError, OSError):
+    except (SQLAlchemyError, OSError) as exc:
+        log_failure(logger, "Database health check failed", exc)
         raise HTTPException(503, "Database unavailable") from None
 
 
