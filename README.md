@@ -2,13 +2,15 @@
 
 [![JobPipeline CI](https://github.com/Akash-kumar-chebrolu/jobpipeline/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Akash-kumar-chebrolu/jobpipeline/actions/workflows/ci.yml)
 
-JobPipeline imports listings from Remotive and Arbeitnow into a searchable job board and JSON API. It tracks listing changes and includes a private application tracker.
+JobPipeline imports listings from Remotive and Arbeitnow into a searchable job board and JSON API. Changed listings are updated in place, and repeat imports do not create duplicates.
 
-The FastAPI service runs on Render and uses async SQLAlchemy 2.0 with PostgreSQL 18 on Neon. Alembic manages schema migrations. GitHub Actions runs pytest in CI and schedules imports.
+**[Browse jobs](https://jobpipeline-rrpj.onrender.com/)** | [API docs](https://jobpipeline-rrpj.onrender.com/docs) | [Health](https://jobpipeline-rrpj.onrender.com/health) | [Database health](https://jobpipeline-rrpj.onrender.com/health/db)
 
-[Browse jobs](https://jobpipeline-rrpj.onrender.com/) | [API docs](https://jobpipeline-rrpj.onrender.com/docs) | [Health](https://jobpipeline-rrpj.onrender.com/health) | [Database health](https://jobpipeline-rrpj.onrender.com/health/db)
+[![JobPipeline job board](docs/screenshot.png)](https://jobpipeline-rrpj.onrender.com/)
 
-The free Render service can sleep between requests. Production cold-start time and sustained throughput are unknown.
+**Stack:** Python 3.15, FastAPI, async SQLAlchemy 2.0 with asyncpg, PostgreSQL 18 on Neon, Alembic, pytest, GitHub Actions and Render.
+
+The site runs on Render's free plan, which sleeps after 15 minutes without traffic. The first visit after a quiet spell can take up to a minute.
 
 ## How it works
 
@@ -21,21 +23,19 @@ Feed or JSON file -> adapter -> validation and sanitization -> PostgreSQL
 
 The database probe checks connectivity. It does not check schema permissions or whether listings exist.
 
-## Build Notes
+## Design notes
 
-- **Listing identity.** I made `(source_id, external_id)` unique because two providers can reuse an ID. I compare content hashes on conflict so an unchanged listing gets a new last-seen time without changing its edit time.
-- **Transactions.** I record each live attempt before fetching. I commit the listings, raw snapshots and final counts together so a failed batch can roll back without losing the attempt history.
-- **Source limits.** I link every listing to its original post and name the provider. To respect Remotive’s rate limits, I schedule two imports a day and allow one retry after 30 seconds for transient failures.
-- **Missing jobs.** I deactivate absent Remotive listings only after a complete, nonempty import with no rejected items. I use a 14-day cutoff for Arbeitnow because I fetch only two pages.
-- **Search and paging.** I use PostgreSQL full-text search to avoid running a separate search service. I page by publication time and ID to break ties. The trade-off is that readers can follow a cursor but cannot jump directly to a page number.
+- **Listing identity.** `(source_id, external_id)` is unique because two providers can reuse an ID. On a conflict, the importer compares content hashes, so an unchanged listing gets a new last-seen time without changing its edit time.
+- **Transactions.** Each live attempt is recorded before fetching. Listings, raw snapshots and final counts are committed together, so a failed batch rolls back without losing the attempt history.
+- **Source limits.** Every listing links to its original post and names the provider. To respect Remotive's rate limits, imports run twice a day with one retry after 30 seconds for transient failures.
+- **Missing jobs.** Absent Remotive listings are deactivated only after a complete, nonempty import with no rejected items. Arbeitnow listings use a 14-day cutoff because only two pages are fetched.
+- **Search and paging.** PostgreSQL full-text search avoids running a separate search service. Pages are ordered by publication time and ID to break ties. The trade-off is that readers can follow a cursor but cannot jump directly to a page number.
 
-I used Codex for [implementation, testing and deployment](docs/ai-use.md).
+More detail: [design decisions](docs/decisions.md) and the [query benchmark](docs/performance.md).
 
 ## Database schema
 
-I store each distinct raw payload once per source and listing. I index the search vector and tags with GIN and use a partial index for active listings ordered by publication time and ID.
-
-Revision `ba33ada92e13` expects empty baseline tables. If they already contain data, prepare a backfill before upgrading. The rollback removes seeded sources and is intended for an unused database.
+Each distinct raw payload is stored once per source and listing. The search vector and tags have GIN indexes, and a partial index covers active listings ordered by publication time and ID.
 
 ## Feed adapters
 
@@ -97,7 +97,7 @@ Use the [job board](https://jobpipeline-rrpj.onrender.com/) without JavaScript. 
 
 - [Search example](https://jobpipeline-rrpj.onrender.com/api/v1/jobs?q=python&limit=5). Pass next_cursor as cursor with the same filters for the next page.
 - [Filter counts](https://jobpipeline-rrpj.onrender.com/api/v1/jobs/facets), [sources and terms](https://jobpipeline-rrpj.onrender.com/api/v1/sources) and [import history](https://jobpipeline-rrpj.onrender.com/api/v1/stats/ingestion).
-- The single-owner application tracker is optional. It requires HTTPS and separate credentials. See [deployment](docs/deployment.md).
+- The single-owner application tracker is optional and switched off on the live site. It requires HTTPS and separate credentials. See [deployment](docs/deployment.md).
 
 ## Sources and limitations
 
@@ -105,4 +105,8 @@ Use the [job board](https://jobpipeline-rrpj.onrender.com/) without JavaScript. 
 
 GitHub Actions schedules imports at 07:45 and 19:45 IST and runs retention weekly. Runs may be delayed. [Scheduled workflows can be disabled after 60 days without activity](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows) in a public repository.
 
-Next I would compare search quality across German and English listings and measure how often the same post appears on both feeds. See the [query benchmark](docs/performance.md) and [design decisions](docs/decisions.md).
+## Development
+
+I built the FastAPI foundation, initial schema and CI pipeline, and deployed the first version on Render and Neon. I used Codex during [development and testing](docs/ai-use.md).
+
+Next I would compare search quality across German and English listings and measure how often the same post appears on both feeds.
